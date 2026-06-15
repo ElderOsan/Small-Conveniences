@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#FAF7F2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Menu Planner">
+<title>Menu Planner</title>
+<style>
+  /* ── TOKENS ─────────────────────────────────────────────── */
+  :root {
+    --cream:        #FAF7F2;
+    --cream-dark:   #F2EDE5;
+    --terra:        #C17A5E;
+    --terra-light:  #F2E0D6;
+    --terra-dark:   #9B5E44;
+    --sage:         #7A9E7E;
+    --sage-light:   #D6E8D8;
+    --sage-dark:    #557A59;
+    --ink:          #2C2C2C;
+    --muted:        #6B6B6B;
+    --border:       #E0D8CF;
+    --white:        #FFFFFF;
+    --gold:         #C8963A;
+    --gold-light:   #FFF3DC;
+    --error:        #D94F3D;
+
+    --radius-sm:    8px;
+    --radius-md:    14px;
+    --radius-lg:    20px;
+    --shadow:       0 2px 12px rgba(44,44,44,0.08);
+    --shadow-md:    0 4px 24px rgba(44,44,44,0.12);
+
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --nav-h: 64px;
+  }
+
+  /* ── RESET ──────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--font);
+    background: var(--cream);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  button { cursor: pointer; border: none; background: none; font-family: var(--font); }
+  input, textarea, select { font-family: var(--font); }
+
+  /* ── APP SHELL ──────────────────────────────────────────── */
+  #app { height: 100vh; display: flex; flex-direction: column; }
+  .screen { display: none; flex: 1; overflow-y: auto; padding-bottom: calc(var(--nav-h) + 16px); }
+  .screen.active { display: block; }
+
+  /* ── BOTTOM NAV ─────────────────────────────────────────── */
+  .bottom-nav {
+    height: var(--nav-h);
+    background: var(--white);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    flex-shrink: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 8px 20px; border-radius: var(--radius-md);
+    color: var(--muted); font-size: 11px; font-weight: 500;
+    transition: color 0.2s;
+  }
+  .nav-btn.active { color: var(--terra); }
+  .nav-btn svg { width: 22px; height: 22px; }
+
+  /* ── ONBOARDING ─────────────────────────────────────────── */
+  #screen-onboard {
+    display: flex; flex-direction: column;
+    padding: 0; overflow-y: auto;
+  }
+  .onboard-hero {
+    background: linear-gradient(160deg, var(--sage-light) 0%, var(--terra-light) 100%);
+    padding: 56px 24px 36px;
+    text-align: center;
+  }
+  .onboard-hero .logo { font-size: 40px; margin-bottom: 12px; }
+  .onboard-hero h1 { font-size: 26px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+  .onboard-hero p { color: var(--muted); font-size: 14px; }
+  .onboard-steps { padding: 24px 20px 40px; display: flex; flex-direction: column; gap: 28px; }
+
+  .step-card {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+  .step-label {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--terra); margin-bottom: 6px;
+  }
+  .step-title { font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+  .step-desc { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+
+  /* API Key */
+  .api-input-wrap { position: relative; }
+  .api-input-wrap input {
+    width: 100%; padding: 12px 44px 12px 14px;
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 14px; background: var(--cream); color: var(--ink);
+    outline: none; transition: border-color 0.2s;
+  }
+  .api-input-wrap input:focus { border-color: var(--terra); }
+  .api-link {
+    display: block; margin-top: 8px; font-size: 12px; color: var(--sage-dark);
+    text-decoration: none;
+  }
+  .api-link:hover { text-decoration: underline; }
+
+  /* Multi-select chips */
+  .chip-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    padding: 7px 13px; border-radius: 99px;
+    border: 1.5px solid var(--border); background: var(--cream);
+    font-size: 13px; color: var(--ink); transition: all 0.15s;
+  }
+  .chip.selected { background: var(--terra); border-color: var(--terra); color: var(--white); }
+  .chip.sage.selected { background: var(--sage); border-color: var(--sage); color: var(--white); }
+
+  /* Toggle chips for meal slots */
+  .slot-grid { display: flex; flex-direction: column; gap: 8px; }
+  .slot-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; background: var(--cream); border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+  }
+  .slot-row span { font-size: 14px; }
+
+  /* Toggle */
+  .toggle { position: relative; width: 44px; height: 24px; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-track {
+    position: absolute; inset: 0; background: var(--border);
+    border-radius: 99px; transition: background 0.2s; cursor: pointer;
+  }
+  .toggle-track::after {
+    content: ''; position: absolute; top: 3px; left: 3px;
+    width: 18px; height: 18px; border-radius: 50%; background: white;
+    transition: transform 0.2s; box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+  }
+  .toggle input:checked + .toggle-track { background: var(--sage); }
+  .toggle input:checked + .toggle-track::after { transform: translateX(20px); }
+
+  /* Health disclaimer */
+  .disclaimer {
+    background: var(--gold-light); border-radius: var(--radius-sm);
+    padding: 10px 12px; font-size: 12px; color: var(--muted);
+    border-left: 3px solid var(--gold); margin-top: 12px;
+  }
+
+  /* Free text */
+  .other-input {
+    width: 100%; margin-top: 10px; padding: 10px 12px;
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 14px; background: var(--cream); outline: none;
+    display: none;
+  }
+  .other-input.visible { display: block; }
+
+  /* CTA */
+  .btn-primary {
+    width: 100%; padding: 15px; border-radius: var(--radius-md);
+    background: var(--terra); color: white; font-size: 16px; font-weight: 700;
+    letter-spacing: 0.01em; transition: background 0.2s; margin-top: 8px;
+  }
+  .btn-primary:hover { background: var(--terra-dark); }
+  .btn-primary:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; }
+  .btn-secondary {
+    width: 100%; padding: 13px; border-radius: var(--radius-md);
+    border: 1.5px solid var(--border); background: white;
+    color: var(--ink); font-size: 15px; font-weight: 600; transition: border-color 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--terra); }
+
+  /* ── WEEK SCREEN ─────────────────────────────────────────── */
+  .week-header {
+    background: white; border-bottom: 1px solid var(--border);
+    padding: 20px 20px 16px; position: sticky; top: 0; z-index: 10;
+  }
+  .week-header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .week-header-top h2 { font-size: 20px; font-weight: 700; }
+  .week-range { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .settings-btn { padding: 8px; border-radius: var(--radius-sm); color: var(--muted); }
+  .settings-btn:hover { background: var(--cream); }
+
+  .generate-btn {
+    width: 100%; padding: 14px; border-radius: var(--radius-md);
+    background: linear-gradient(135deg, var(--terra) 0%, var(--terra-dark) 100%);
+    color: white; font-size: 15px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 4px 16px rgba(193,122,94,0.3); transition: opacity 0.2s;
+  }
+  .generate-btn:hover { opacity: 0.92; }
+  .generate-btn:disabled { background: var(--border); color: var(--muted); box-shadow: none; }
+
+  .week-body { padding: 16px 16px 8px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* Day card */
+  .day-card {
+    background: white; border-radius: var(--radius-lg);
+    border: 1.5px solid var(--border); overflow: hidden;
+    box-shadow: var(--shadow); transition: border-color 0.2s;
+  }
+  .day-card.indulgence-day { border-color: var(--gold); }
+  .day-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; cursor: pointer;
+    background: var(--cream-dark); border-bottom: 1px solid var(--border);
+  }
+  .day-header.indulgence { background: var(--gold-light); }
+  .day-name { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink); }
+  .day-date { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .indulgence-badge {
+    font-size: 11px; font-weight: 700; color: var(--gold);
+    background: rgba(200,150,58,0.12); padding: 3px 8px; border-radius: 99px;
+  }
+  .day-chevron { color: var(--muted); transition: transform 0.2s; }
+  .day-card.collapsed .day-chevron { transform: rotate(-90deg); }
+  .day-meals { padding: 4px 0; }
+  .day-card.collapsed .day-meals { display: none; }
+
+  /* Meal slot row */
+  .meal-row {
+    display: flex; align-items: center; padding: 11px 16px;
+    border-bottom: 1px solid var(--border); cursor: pointer;
+    transition: background 0.15s; gap: 12px;
+  }
+  .meal-row:last-child { border-bottom: none; }
+  .meal-row:hover { background: var(--cream); }
+  .meal-row.indulgence-meal { background: rgba(200,150,58,0.06); }
+  .meal-icon { font-size: 18px; width: 28px; text-align: center; flex-shrink: 0; }
+  .meal-info { flex: 1; min-width: 0; }
+  .meal-slot-name { font-size: 10px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+  .meal-name { font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meal-name.empty { color: var(--muted); font-weight: 400; font-style: italic; }
+  .meal-tag {
+    font-size: 10px; font-weight: 600; padding: 3px 7px; border-radius: 99px;
+    background: var(--sage-light); color: var(--sage-dark); white-space: nowrap; flex-shrink: 0;
+  }
+  .meal-tag.indulgence { background: var(--gold-light); color: var(--gold); }
+
+  /* ── OVERLAY / MODAL ────────────────────────────────────── */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(44,44,44,0.45);
+    z-index: 100; display: flex; align-items: flex-end;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s;
+  }
+  .overlay.open { opacity: 1; pointer-events: all; }
+  .sheet {
+    width: 100%; background: white; border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    max-height: 92vh; overflow-y: auto; padding: 20px 20px 40px;
+    transform: translateY(40px); transition: transform 0.25s;
+  }
+  .overlay.open .sheet { transform: translateY(0); }
+  .sheet-handle { width: 36px; height: 4px; background: var(--border); border-radius: 99px; margin: 0 auto 18px; }
+  .sheet-title { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+  .sheet-sub { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+
+  /* Recipe sheet */
+  .recipe-meta { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .meta-chip {
+    display: flex; align-items: center; gap: 5px;
+    padding: 5px 10px; border-radius: 99px;
+    background: var(--cream); border: 1px solid var(--border);
+    font-size: 12px; color: var(--muted);
+  }
+  .recipe-section-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--terra); margin: 16px 0 8px; }
+  .ingredient-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 14px;
+  }
+  .ingredient-item:last-child { border-bottom: none; }
+  .ingredient-qty { font-weight: 700; color: var(--terra); min-width: 60px; }
+  .step-item {
+    display: flex; gap: 12px; padding: 10px 0;
+    border-bottom: 1px solid var(--border); font-size: 14px;
+  }
+  .step-item:last-child { border-bottom: none; }
+  .step-num {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: var(--terra); color: white; font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+  }
+  .btn-yt {
+    width: 100%; padding: 13px; border-radius: var(--radius-md);
+    background: #FF0000; color: white; font-size: 14px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin-top: 16px; text-decoration: none;
+  }
+  .btn-add-shopping {
+    width: 100%; padding: 13px; border-radius: var(--radius-md);
+    background: var(--sage-light); color: var(--sage-dark); font-size: 14px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px;
+  }
+  .btn-add-shopping:hover { background: var(--sage); color: white; }
+
+  /* Indulgence sheet */
+  .mood-grid { display: flex; flex-direction: column; gap: 8px; }
+  .mood-btn {
+    padding: 13px 16px; border-radius: var(--radius-md);
+    border: 1.5px solid var(--border); background: white;
+    text-align: left; font-size: 14px; font-weight: 600; color: var(--ink);
+    display: flex; align-items: center; gap: 10px; transition: all 0.15s;
+  }
+  .mood-btn:hover { border-color: var(--gold); background: var(--gold-light); }
+  .mood-emoji { font-size: 20px; }
+
+  /* Plan this week overlay */
+  .plan-week-sheet { padding: 24px 20px 48px; }
+  .plan-field { margin-bottom: 20px; }
+  .plan-field-label { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+
+  /* ── SHOPPING LIST ──────────────────────────────────────── */
+  .shop-header {
+    background: white; border-bottom: 1px solid var(--border);
+    padding: 20px 20px 0; position: sticky; top: 0; z-index: 10;
+  }
+  .shop-header h2 { font-size: 20px; font-weight: 700; margin-bottom: 12px; }
+  .view-toggle { display: flex; background: var(--cream-dark); border-radius: var(--radius-sm); padding: 3px; margin-bottom: 16px; }
+  .view-toggle-btn {
+    flex: 1; padding: 7px; border-radius: 6px; font-size: 13px; font-weight: 600;
+    color: var(--muted); transition: all 0.15s;
+  }
+  .view-toggle-btn.active { background: white; color: var(--ink); box-shadow: var(--shadow); }
+
+  .shop-body { padding: 16px; }
+  .shop-category { margin-bottom: 16px; }
+  .shop-cat-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px; background: var(--cream-dark); border-radius: var(--radius-sm);
+    cursor: pointer; margin-bottom: 6px;
+  }
+  .shop-cat-name { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+  .shop-cat-count { font-size: 11px; color: var(--muted); }
+  .shop-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; background: white; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); margin-bottom: 5px; cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .shop-item.checked { opacity: 0.45; }
+  .shop-item.checked .shop-item-name { text-decoration: line-through; }
+  .shop-check {
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 2px solid var(--border); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .shop-item.checked .shop-check { background: var(--sage); border-color: var(--sage); }
+  .shop-item-name { font-size: 14px; flex: 1; }
+  .shop-item-qty { font-size: 13px; color: var(--muted); }
+
+  .empty-state {
+    text-align: center; padding: 60px 24px;
+    color: var(--muted);
+  }
+  .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state h3 { font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+  .empty-state p { font-size: 14px; }
+
+  /* ── SETTINGS ───────────────────────────────────────────── */
+  .settings-body { padding: 20px 16px; display: flex; flex-direction: column; gap: 16px; }
+  .settings-section {
+    background: white; border-radius: var(--radius-lg);
+    border: 1.5px solid var(--border); overflow: hidden;
+  }
+  .settings-section-title {
+    padding: 14px 16px 10px; font-size: 11px; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--terra);
+    border-bottom: 1px solid var(--border);
+  }
+  .settings-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 16px; border-bottom: 1px solid var(--border); gap: 12px;
+  }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-row-label { font-size: 14px; font-weight: 600; }
+  .settings-row-val { font-size: 13px; color: var(--muted); text-align: right; flex: 1; }
+  .settings-edit-btn { font-size: 13px; color: var(--terra); font-weight: 600; }
+
+  .ingredients-input {
+    width: 100%; padding: 11px 14px;
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 14px; background: var(--cream); outline: none;
+    resize: vertical; min-height: 80px; margin-top: 4px;
+  }
+  .ingredients-input:focus { border-color: var(--sage); }
+
+  /* ── LOADING ────────────────────────────────────────────── */
+  .loading-overlay {
+    position: fixed; inset: 0; background: rgba(250,247,242,0.9);
+    z-index: 200; display: none;
+    flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  }
+  .loading-overlay.show { display: flex; }
+  .spinner {
+    width: 44px; height: 44px; border: 3px solid var(--border);
+    border-top-color: var(--terra); border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-msg { font-size: 15px; color: var(--muted); font-weight: 500; }
+
+  /* ── TOAST ──────────────────────────────────────────────── */
+  .toast {
+    position: fixed; bottom: calc(var(--nav-h) + 16px); left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--ink); color: white; font-size: 13px; font-weight: 600;
+    padding: 10px 18px; border-radius: 99px; z-index: 300;
+    opacity: 0; transition: all 0.3s; white-space: nowrap;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── PLAN THIS WEEK OVERLAY ─────────────────────────────── */
+  #plan-week-overlay {
+    position: fixed; inset: 0; background: rgba(44,44,44,0.5);
+    z-index: 150; display: none; align-items: flex-end;
+  }
+  #plan-week-overlay.open { display: flex; }
+
+  /* ── UTIL ───────────────────────────────────────────────── */
+  .divider { height: 1px; background: var(--border); margin: 4px 0; }
+  .fw { font-weight: 700; }
+  .mt8 { margin-top: 8px; }
+  .mt12 { margin-top: 12px; }
+  .flex-center { display: flex; align-items: center; justify-content: center; }
+
+  .screen-header {
+    background: white; border-bottom: 1px solid var(--border);
+    padding: 20px; display: flex; align-items: center; gap: 12px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .back-btn { padding: 6px; border-radius: var(--radius-sm); color: var(--muted); }
+  .screen-header h2 { font-size: 18px; font-weight: 700; }
+
+  /* ── API KEY GUIDE ──────────────────────────────────────── */
+  .api-guide-steps { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
+  .api-guide-step {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 11px 13px; background: var(--cream); border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+  .api-step-num {
+    width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+    background: var(--terra); color: white; font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; margin-top: 1px;
+  }
+  .api-step-text { font-size: 13px; color: var(--ink); line-height: 1.5; }
+  .api-step-text strong { color: var(--terra); }
+  .api-step-text em { color: var(--muted); font-style: normal; font-size: 12px; display: block; margin-top: 2px; }
+
+  .btn-aistudio {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 13px; border-radius: var(--radius-md);
+    background: linear-gradient(135deg, #4285F4, #0F60D8);
+    color: white; font-size: 14px; font-weight: 700;
+    text-decoration: none; margin-bottom: 14px;
+  }
+
+  .api-paste-section { margin-top: 4px; }
+  .api-paste-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .api-paste-row { display: flex; gap: 8px; }
+  .api-paste-row input {
+    flex: 1; padding: 11px 14px; border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm); font-size: 14px; background: white;
+    color: var(--ink); outline: none; transition: border-color 0.2s;
+  }
+  .api-paste-row input:focus { border-color: var(--terra); }
+  .btn-verify {
+    padding: 11px 16px; border-radius: var(--radius-sm);
+    background: var(--sage); color: white; font-size: 13px; font-weight: 700;
+    white-space: nowrap; transition: background 0.2s;
+  }
+  .btn-verify:hover { background: var(--sage-dark); }
+  .btn-verify:disabled { background: var(--border); color: var(--muted); }
+
+  .api-status {
+    margin-top: 8px; padding: 9px 12px; border-radius: var(--radius-sm);
+    font-size: 13px; font-weight: 600; display: none;
+  }
+  .api-status.success { background: var(--sage-light); color: var(--sage-dark); display: block; }
+  .api-status.error { background: #FDECEA; color: var(--error); display: block; }
+  .api-privacy {
+    margin-top: 10px; font-size: 12px; color: var(--muted);
+    display: flex; align-items: flex-start; gap: 6px; line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ── ONBOARDING ──────────────────────────────────────────── -->
+  <div id="screen-onboard" class="screen active" style="padding-bottom:0">
+    <div class="onboard-hero">
+      <div class="logo">🥗</div>
+      <h1>Menu Planner</h1>
+      <p>A week of meals, planned in seconds.</p>
+    </div>
+    <div class="onboard-steps">
+
+      <!-- Step 1: API Key -->
+      <div class="step-card">
+        <div class="step-label">Step 1 of 6</div>
+        <div class="step-title">Your Gemini API Key</div>
+        <div class="step-desc">Free to get — just a Google account needed. Takes about 2 minutes. Your key stays on your device only.</div>
+
+        <div class="api-guide-steps">
+          <div class="api-guide-step">
+            <div class="api-step-num">1</div>
+            <div class="api-step-text">
+              Tap <strong>"Go to Google AI Studio"</strong> below — it opens in your browser.
+              <em>Sign in with any Google / Gmail account.</em>
+            </div>
+          </div>
+          <div class="api-guide-step">
+            <div class="api-step-num">2</div>
+            <div class="api-step-text">
+              Tap <strong>"Create API key"</strong> in the top right.
+              <em>If a dialog appears, tap "Create API key in new project" — no Cloud setup needed.</em>
+            </div>
+          </div>
+          <div class="api-guide-step">
+            <div class="api-step-num">3</div>
+            <div class="api-step-text">
+              <strong>Copy the key</strong> that appears (starts with "AIza…").
+              <em>Tap the copy icon next to the key.</em>
+            </div>
+          </div>
+          <div class="api-guide-step">
+            <div class="api-step-num">4</div>
+            <div class="api-step-text">
+              Come back here and <strong>paste it below</strong>, then tap Verify.
+              <em>That's it — the key is saved locally and never shared.</em>
+            </div>
+          </div>
+        </div>
+
+        <a href="https://aistudio.google.com/apikey" target="_blank" class="btn-aistudio">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+          Go to Google AI Studio →
+        </a>
+
+        <div class="api-paste-section">
+          <div class="api-paste-label">Paste your key here</div>
+          <div class="api-paste-row">
+            <input type="password" id="ob-apikey" placeholder="AIza…" autocomplete="off" autocorrect="off" spellcheck="false">
+            <button class="btn-verify" id="verify-btn" onclick="verifyApiKey()">Verify</button>
+          </div>
+          <div class="api-status" id="api-status"></div>
+          <div class="api-privacy">
+            <span>🔒</span>
+            <span>Your key is stored only on this device. It's never sent to anyone except Google's Gemini API when generating your meals.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Dietary Type -->
+      <div class="step-card">
+        <div class="step-label">Step 2 of 6</div>
+        <div class="step-title">Dietary Type</div>
+        <div class="step-desc">Pick all that apply — your week will mix across these.</div>
+        <div class="chip-grid" id="ob-dietary">
+          <button class="chip" data-val="Vegan">Vegan</button>
+          <button class="chip" data-val="Vegetarian (Indian)">Vegetarian (Indian)</button>
+          <button class="chip" data-val="Vegetarian + Eggs">Vegetarian + Eggs</button>
+          <button class="chip" data-val="Fish Only">Fish Only</button>
+          <button class="chip" data-val="Seafood">Seafood</button>
+          <button class="chip" data-val="Non-Vegetarian">Non-Vegetarian</button>
+          <button class="chip" data-val="Jain">Jain</button>
+          <button class="chip" data-val="Other">Other</button>
+        </div>
+        <input type="text" class="other-input" id="ob-dietary-other" placeholder="Describe your dietary preference…">
+      </div>
+
+      <!-- Step 3: Cuisine -->
+      <div class="step-card">
+        <div class="step-label">Step 3 of 6</div>
+        <div class="step-title">Cuisine Preference</div>
+        <div class="step-desc">Pick one or more — Gemini will mix across them.</div>
+        <div class="chip-grid" id="ob-cuisine">
+          <button class="chip sage" data-val="Indian">Indian</button>
+          <button class="chip sage" data-val="Mediterranean">Mediterranean</button>
+          <button class="chip sage" data-val="Asian">Asian</button>
+          <button class="chip sage" data-val="Continental / Western">Continental / Western</button>
+          <button class="chip sage" data-val="Middle Eastern">Middle Eastern</button>
+          <button class="chip sage" data-val="Mexican">Mexican</button>
+          <button class="chip sage" data-val="No preference">No preference</button>
+        </div>
+      </div>
+
+      <!-- Step 4: Weekly Goal -->
+      <div class="step-card">
+        <div class="step-label">Step 4 of 6</div>
+        <div class="step-title">Weekly Goal</div>
+        <div class="step-desc">Sets the nutritional direction for your meals.</div>
+        <div class="chip-grid" id="ob-goal">
+          <button class="chip" data-val="Lean / Cut">Lean / Cut</button>
+          <button class="chip" data-val="High Protein">High Protein</button>
+          <button class="chip" data-val="Keto / Low Carb">Keto / Low Carb</button>
+          <button class="chip" data-val="Carb Heavy">Carb Heavy</button>
+          <button class="chip" data-val="Balanced">Balanced</button>
+          <button class="chip" data-val="Bulking">Bulking</button>
+        </div>
+      </div>
+
+      <!-- Step 5: Health Conditions -->
+      <div class="step-card">
+        <div class="step-label">Step 5 of 6</div>
+        <div class="step-title">Health Conditions</div>
+        <div class="step-desc">Optional. Meal suggestions will be adjusted accordingly.</div>
+        <div class="chip-grid" id="ob-health">
+          <button class="chip" data-val="Diabetes">Diabetes</button>
+          <button class="chip" data-val="Thyroid">Thyroid</button>
+          <button class="chip" data-val="PCOS">PCOS</button>
+          <button class="chip" data-val="Hypertension">Hypertension</button>
+          <button class="chip" data-val="High Cholesterol">High Cholesterol</button>
+          <button class="chip" data-val="IBS / Gut Sensitivity">IBS / Gut Sensitivity</button>
+          <button class="chip" data-val="None">None</button>
+        </div>
+        <div class="disclaimer">⚠️ Health suggestions are general food guidance only — not medical advice. Please consult your doctor for personalised recommendations.</div>
+      </div>
+
+      <!-- Step 6: Meal Slots -->
+      <div class="step-card">
+        <div class="step-label">Step 6 of 6</div>
+        <div class="step-title">Active Meal Slots</div>
+        <div class="step-desc">Turn off what you don't need — hidden across the whole week.</div>
+        <div class="slot-grid" id="ob-slots">
+          <div class="slot-row"><span>🌅 Breakfast</span><label class="toggle"><input type="checkbox" data-slot="Breakfast" checked><span class="toggle-track"></span></label></div>
+          <div class="slot-row"><span>🍎 Morning Snack</span><label class="toggle"><input type="checkbox" data-slot="Morning Snack" checked><span class="toggle-track"></span></label></div>
+          <div class="slot-row"><span>☀️ Lunch</span><label class="toggle"><input type="checkbox" data-slot="Lunch" checked><span class="toggle-track"></span></label></div>
+          <div class="slot-row"><span>🫐 Evening Snack</span><label class="toggle"><input type="checkbox" data-slot="Evening Snack" checked><span class="toggle-track"></span></label></div>
+          <div class="slot-row"><span>🌙 Dinner</span><label class="toggle"><input type="checkbox" data-slot="Dinner" checked><span class="toggle-track"></span></label></div>
+          <div class="slot-row"><span>🌛 Late Night Snack</span><label class="toggle"><input type="checkbox" data-slot="Late Night Snack" checked><span class="toggle-track"></span></label></div>
+        </div>
+        <div class="disclaimer mt12">📱 iOS users: add this app to your Home Screen to receive Sunday meal planning reminders.</div>
+      </div>
+
+      <button class="btn-primary" id="ob-save-btn" onclick="saveOnboarding()">Let's plan my week →</button>
+    </div>
+  </div>
+
+  <!-- ── THIS WEEK ──────────────────────────────────────────── -->
+  <div id="screen-week" class="screen">
+    <div class="week-header">
+      <div class="week-header-top">
+        <div>
+          <h2>This Week</h2>
+          <div class="week-range" id="week-range-label"></div>
+        </div>
+        <button class="settings-btn" onclick="showScreen('settings')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        </button>
+      </div>
+      <button class="generate-btn" id="gen-btn" onclick="openPlanWeek()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
+        Generate My Week
+      </button>
+    </div>
+    <div class="week-body" id="week-body"></div>
+  </div>
+
+  <!-- ── SHOPPING LIST ─────────────────────────────────────── -->
+  <div id="screen-shopping" class="screen">
+    <div class="shop-header">
+      <h2>Shopping List</h2>
+      <div class="view-toggle">
+        <button class="view-toggle-btn active" id="toggle-full" onclick="setShopView('full')">Full Week</button>
+        <button class="view-toggle-btn" id="toggle-order" onclick="setShopView('order')">What to Order</button>
+      </div>
+    </div>
+    <div class="shop-body" id="shop-body"></div>
+  </div>
+
+  <!-- ── SETTINGS ──────────────────────────────────────────── -->
+  <div id="screen-settings" class="screen">
+    <div class="screen-header">
+      <button class="back-btn" onclick="showScreen('week')">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <h2>Settings</h2>
+    </div>
+    <div class="settings-body">
+      <div class="settings-section">
+        <div class="settings-section-title">Profile</div>
+        <div class="settings-row">
+          <span class="settings-row-label">Dietary Type</span>
+          <span class="settings-row-val" id="s-dietary"></span>
+          <button class="settings-edit-btn" onclick="openEditSheet('dietary')">Edit</button>
+        </div>
+        <div class="settings-row">
+          <span class="settings-row-label">Cuisine</span>
+          <span class="settings-row-val" id="s-cuisine"></span>
+          <button class="settings-edit-btn" onclick="openEditSheet('cuisine')">Edit</button>
+        </div>
+        <div class="settings-row">
+          <span class="settings-row-label">Weekly Goal</span>
+          <span class="settings-row-val" id="s-goal"></span>
+          <button class="settings-edit-btn" onclick="openEditSheet('goal')">Edit</button>
+        </div>
+        <div class="settings-row">
+          <span class="settings-row-label">Health Conditions</span>
+          <span class="settings-row-val" id="s-health"></span>
+          <button class="settings-edit-btn" onclick="openEditSheet('health')">Edit</button>
+        </div>
+        <div class="settings-row">
+          <span class="settings-row-label">Meal Slots</span>
+          <span class="settings-row-val" id="s-slots"></span>
+          <button class="settings-edit-btn" onclick="openEditSheet('slots')">Edit</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Ingredients on Hand</div>
+        <div style="padding:14px 16px">
+          <div class="step-desc" style="margin-bottom:8px">Gemini will prefer these when building your plan.</div>
+          <textarea class="ingredients-input" id="s-ingredients" placeholder="e.g. eggs, chicken breast, oats, spinach, olive oil…"></textarea>
+          <button class="btn-secondary mt8" onclick="saveIngredients()" style="width:auto;padding:9px 18px;font-size:13px">Save</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">API Key</div>
+        <div style="padding:14px 16px">
+          <div class="api-input-wrap">
+            <input type="password" id="s-apikey" placeholder="Gemini API key">
+          </div>
+          <button class="btn-secondary mt8" onclick="saveApiKey()" style="width:auto;padding:9px 18px;font-size:13px">Update</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Notifications</div>
+        <div class="settings-row">
+          <div>
+            <div class="settings-row-label">Sunday Reminders</div>
+            <div style="font-size:12px;color:var(--muted)">6:00 PM + 10:00 PM</div>
+          </div>
+          <label class="toggle"><input type="checkbox" id="s-notif" onchange="toggleNotifications(this.checked)"><span class="toggle-track"></span></label>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title">Data</div>
+        <div class="settings-row">
+          <span class="settings-row-label" style="color:var(--error)">Clear All Data</span>
+          <button class="settings-edit-btn" style="color:var(--error)" onclick="clearAllData()">Clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── BOTTOM NAV ────────────────────────────────────────── -->
+  <nav class="bottom-nav" id="bottom-nav">
+    <button class="nav-btn active" id="nav-week" onclick="showScreen('week')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      This Week
+    </button>
+    <button class="nav-btn" id="nav-shopping" onclick="showScreen('shopping')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+      Shopping
+    </button>
+    <button class="nav-btn" id="nav-settings" onclick="showScreen('settings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      Settings
+    </button>
+  </nav>
+</div>
+
+<!-- ── LOADING OVERLAY ──────────────────────────────────────── -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-msg" id="loading-msg">Cooking up your week…</div>
+</div>
+
+<!-- ── TOAST ────────────────────────────────────────────────── -->
+<div class="toast" id="toast"></div>
+
+<!-- ── PLAN THIS WEEK OVERLAY ───────────────────────────────── -->
+<div id="plan-week-overlay" onclick="closePlanWeek(event)">
+  <div class="sheet plan-week-sheet" style="border-radius:var(--radius-lg) var(--radius-lg) 0 0">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Plan This Week</div>
+    <div class="sheet-sub">Tweak for this week — won't change your profile defaults.</div>
+
+    <div class="plan-field">
+      <div class="plan-field-label">Weekly Goal</div>
+      <div class="chip-grid" id="pw-goal">
+        <button class="chip" data-val="Lean / Cut">Lean / Cut</button>
+        <button class="chip" data-val="High Protein">High Protein</button>
+        <button class="chip" data-val="Keto / Low Carb">Keto / Low Carb</button>
+        <button class="chip" data-val="Carb Heavy">Carb Heavy</button>
+        <button class="chip" data-val="Balanced">Balanced</button>
+        <button class="chip" data-val="Bulking">Bulking</button>
+      </div>
+    </div>
+
+    <div class="plan-field">
+      <div class="plan-field-label">Cuisine Preference</div>
+      <div class="chip-grid" id="pw-cuisine">
+        <button class="chip sage" data-val="Indian">Indian</button>
+        <button class="chip sage" data-val="Mediterranean">Mediterranean</button>
+        <button class="chip sage" data-val="Asian">Asian</button>
+        <button class="chip sage" data-val="Continental / Western">Continental / Western</button>
+        <button class="chip sage" data-val="Middle Eastern">Middle Eastern</button>
+        <button class="chip sage" data-val="Mexican">Mexican</button>
+        <button class="chip sage" data-val="No preference">No preference</button>
+      </div>
+    </div>
+
+    <div class="plan-field">
+      <div class="plan-field-label">Dietary Type</div>
+      <div class="chip-grid" id="pw-dietary">
+        <button class="chip" data-val="Vegan">Vegan</button>
+        <button class="chip" data-val="Vegetarian (Indian)">Vegetarian (Indian)</button>
+        <button class="chip" data-val="Vegetarian + Eggs">Vegetarian + Eggs</button>
+        <button class="chip" data-val="Fish Only">Fish Only</button>
+        <button class="chip" data-val="Seafood">Seafood</button>
+        <button class="chip" data-val="Non-Vegetarian">Non-Vegetarian</button>
+        <button class="chip" data-val="Jain">Jain</button>
+        <button class="chip" data-val="Other">Other</button>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="pw-gen-btn" onclick="generateWeek()">✨ Generate My Week</button>
+  </div>
+</div>
+
+<!-- ── RECIPE SHEET ──────────────────────────────────────────── -->
+<div class="overlay" id="recipe-overlay" onclick="closeOverlay('recipe-overlay', event)">
+  <div class="sheet" id="recipe-sheet">
+    <div class="sheet-handle"></div>
+    <div id="recipe-content"></div>
+  </div>
+</div>
+
+<!-- ── INDULGENCE SHEET ─────────────────────────────────────── -->
+<div class="overlay" id="indulge-overlay" onclick="closeOverlay('indulge-overlay', event)">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="indulge-title">Indulgence Mode</div>
+    <div class="sheet-sub" id="indulge-sub">Choose your mood for this meal</div>
+    <div class="mood-grid">
+      <button class="mood-btn" onclick="applyIndulgence('Something warm and comforting')"><span class="mood-emoji">🍲</span> Something warm and comforting</button>
+      <button class="mood-btn" onclick="applyIndulgence('Street food vibes')"><span class="mood-emoji">🌮</span> Street food vibes</button>
+      <button class="mood-btn" onclick="applyIndulgence('Rich and indulgent')"><span class="mood-emoji">🍷</span> Rich and indulgent</button>
+      <button class="mood-btn" onclick="applyIndulgence('Sweet tooth')"><span class="mood-emoji">🍰</span> Sweet tooth</button>
+      <button class="mood-btn" onclick="applyIndulgence('Quick and satisfying')"><span class="mood-emoji">⚡</span> Quick and satisfying</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── EDIT SETTINGS SHEET ──────────────────────────────────── -->
+<div class="overlay" id="edit-overlay" onclick="closeOverlay('edit-overlay', event)">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="edit-sheet-title">Edit</div>
+    <div id="edit-sheet-body"></div>
+    <button class="btn-primary mt12" onclick="saveEditSheet()">Save</button>
+  </div>
+</div>
+
+<script>
+// ── STATE ────────────────────────────────────────────────────
+let profile = {
+  apiKey: '',
+  dietary: [],
+  dietaryOther: '',
+  cuisine: [],
+  goal: '',
+  health: [],
+  slots: ['Breakfast','Morning Snack','Lunch','Evening Snack','Dinner','Late Night Snack'],
+  ingredients: '',
+  notifEnabled: false
+};
+let weekPlan = {}; // { 'Mon': { Breakfast: {name,cuisine,tag,recipe}, ... }, ... }
+let shoppingList = {}; // { category: [{name,qty,checked,essential}] }
+let shopView = 'full';
+let indulgeTarget = null; // { type: 'day'|'meal', dayKey, slot }
+let editTarget = null;
+let planWeekOverrides = {};
+
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const DAY_NAMES = { Mon:'Monday', Tue:'Tuesday', Wed:'Wednesday', Thu:'Thursday', Fri:'Friday', Sat:'Saturday', Sun:'Sunday' };
+const SLOT_ICONS = { 'Breakfast':'🌅', 'Morning Snack':'🍎', 'Lunch':'☀️', 'Evening Snack':'🫐', 'Dinner':'🌙', 'Late Night Snack':'🌛' };
+const PANTRY_STAPLES = ['salt','pepper','oil','olive oil','water','sugar','flour','cumin','turmeric','chili powder','garam masala','coriander','bay leaf','garlic powder','onion powder'];
+
+// ── INIT ─────────────────────────────────────────────────────
+function init() {
+  loadFromStorage();
+  if (profile.apiKey) {
+    showMainApp();
+    checkNewWeek();
+  } else {
+    document.getElementById('screen-onboard').style.display = 'flex';
+  }
+  setupChipGroups();
+  renderWeek();
+  renderShopping();
+  renderSettings();
+  scheduleNotifications();
+}
+
+function loadFromStorage() {
+  try {
+    const p = localStorage.getItem('mp_profile');
+    if (p) profile = { ...profile, ...JSON.parse(p) };
+    const w = localStorage.getItem('mp_week');
+    if (w) weekPlan = JSON.parse(w);
+    const s = localStorage.getItem('mp_shopping');
+    if (s) shoppingList = JSON.parse(s);
+  } catch(e) {}
+}
+
+function saveToStorage() {
+  localStorage.setItem('mp_profile', JSON.stringify(profile));
+  localStorage.setItem('mp_week', JSON.stringify(weekPlan));
+  localStorage.setItem('mp_shopping', JSON.stringify(shoppingList));
+}
+
+function checkNewWeek() {
+  const stored = localStorage.getItem('mp_week_start');
+  const current = getWeekStart();
+  if (stored !== current) {
+    weekPlan = {};
+    shoppingList = {};
+    localStorage.setItem('mp_week_start', current);
+    saveToStorage();
+  }
+}
+
+function getWeekStart() {
+  const now = new Date();
+  const d = new Date(now);
+  const day = d.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  d.setDate(d.getDate() + diff);
+  return d.toDateString();
+}
+
+function getWeekDates() {
+  const start = new Date(getWeekStart());
+  return DAYS.map((_, i) => {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    return d;
+  });
+}
+
+// ── ONBOARDING ───────────────────────────────────────────────
+function setupChipGroups() {
+  document.querySelectorAll('.chip-grid').forEach(grid => {
+    const isSingle = grid.id === 'ob-goal' || grid.id === 'pw-goal';
+    grid.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        if (isSingle) {
+          grid.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+        }
+        chip.classList.toggle('selected');
+        // Show other input
+        if (chip.dataset.val === 'Other' && (grid.id === 'ob-dietary' || grid.id === 'pw-dietary')) {
+          const inp = document.getElementById('ob-dietary-other');
+          if (inp) inp.classList.toggle('visible', chip.classList.contains('selected'));
+        }
+      });
+    });
+  });
+}
+
+function getSelected(gridId) {
+  return [...document.querySelectorAll(`#${gridId} .chip.selected`)].map(c => c.dataset.val);
+}
+
+function setSelected(gridId, vals, single = false) {
+  document.querySelectorAll(`#${gridId} .chip`).forEach(c => {
+    c.classList.toggle('selected', single ? vals === c.dataset.val : vals.includes(c.dataset.val));
+  });
+}
+
+async function verifyApiKey() {
+  const key = document.getElementById('ob-apikey').value.trim();
+  const status = document.getElementById('api-status');
+  const btn = document.getElementById('verify-btn');
+  if (!key) { showToast('Paste your API key first'); return; }
+  if (!key.startsWith('AIza')) {
+    status.className = 'api-status error';
+    status.textContent = '✗ That doesn\'t look right — Gemini keys start with "AIza". Please check and try again.';
+    return;
+  }
+  btn.disabled = true; btn.textContent = 'Checking…';
+  status.className = 'api-status'; status.textContent = '';
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: 'Say "ok" only.' }] }], generationConfig: { maxOutputTokens: 5 } })
+    });
+    if (res.ok) {
+      status.className = 'api-status success';
+      status.textContent = '✓ Key verified! You\'re ready to continue.';
+      profile.apiKey = key;
+    } else {
+      const err = await res.json();
+      status.className = 'api-status error';
+      status.textContent = `✗ Key error: ${err.error?.message || 'Invalid key — please try again.'}`;
+    }
+  } catch(e) {
+    status.className = 'api-status error';
+    status.textContent = '✗ Could not connect — check your internet and try again.';
+  }
+  btn.disabled = false; btn.textContent = 'Verify';
+}
+
+function saveOnboarding() {
+  const apiKey = document.getElementById('ob-apikey').value.trim();
+  if (!apiKey) { showToast('Please enter your Gemini API key'); return; }
+  if (!profile.apiKey) { showToast('Please verify your API key first'); return; }
+  const dietary = getSelected('ob-dietary');
+  if (!dietary.length) { showToast('Pick at least one dietary type'); return; }
+  const cuisine = getSelected('ob-cuisine');
+  if (!cuisine.length) { showToast('Pick at least one cuisine'); return; }
+  const goal = getSelected('ob-goal');
+  if (!goal.length) { showToast('Pick a weekly goal'); return; }
+
+  profile.apiKey = apiKey;
+  profile.dietary = dietary;
+  profile.dietaryOther = document.getElementById('ob-dietary-other')?.value || '';
+  profile.cuisine = cuisine;
+  profile.goal = goal[0];
+  profile.health = getSelected('ob-health');
+  profile.slots = [...document.querySelectorAll('#ob-slots input[type=checkbox]:checked')].map(i => i.dataset.slot);
+  if (!profile.slots.length) profile.slots = ['Breakfast','Lunch','Dinner'];
+
+  saveToStorage();
+  localStorage.setItem('mp_week_start', getWeekStart());
+  requestNotificationPermission();
+  showMainApp();
+  openPlanWeek();
+}
+
+function showMainApp() {
+  document.getElementById('screen-onboard').style.display = 'none';
+  document.getElementById('bottom-nav').style.display = 'flex';
+  showScreen('week');
+}
+
+// ── SCREEN ROUTING ───────────────────────────────────────────
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  const navBtn = document.getElementById('nav-' + name);
+  if (navBtn) navBtn.classList.add('active');
+  if (name === 'shopping') renderShopping();
+  if (name === 'settings') renderSettings();
+  if (name === 'week') renderWeek();
+}
+
+// ── WEEK RENDERING ───────────────────────────────────────────
+function renderWeek() {
+  const dates = getWeekDates();
+  const label = document.getElementById('week-range-label');
+  const fmt = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  label.textContent = `${fmt(dates[0])} – ${fmt(dates[6])}`;
+
+  const body = document.getElementById('week-body');
+  body.innerHTML = '';
+
+  const hasAnyMeals = Object.keys(weekPlan).length > 0;
+  if (!hasAnyMeals) {
+    body.innerHTML = `<div class="empty-state"><div class="empty-icon">🍽️</div><h3>No meals planned yet</h3><p>Tap "Generate My Week" to get started.</p></div>`;
+    return;
+  }
+
+  DAYS.forEach((dayKey, i) => {
+    const date = dates[i];
+    const dateStr = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    const dayData = weekPlan[dayKey] || {};
+    const isIndulgenceDay = dayData._indulgence === true;
+    const isToday = date.toDateString() === new Date().toDateString();
+
+    const card = document.createElement('div');
+    card.className = `day-card${isIndulgenceDay ? ' indulgence-day' : ''}`;
+    card.dataset.day = dayKey;
+
+    const header = document.createElement('div');
+    header.className = `day-header${isIndulgenceDay ? ' indulgence' : ''}`;
+    header.innerHTML = `
+      <div>
+        <div class="day-name">${DAY_NAMES[dayKey]}${isToday ? ' · Today' : ''}</div>
+        <div class="day-date">${dateStr}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        ${isIndulgenceDay ? '<span class="indulgence-badge">✨ Indulgence</span>' : ''}
+        <button onclick="openDayIndulgence('${dayKey}',event)" style="font-size:18px;padding:4px">✨</button>
+        <svg class="day-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>`;
+    header.addEventListener('click', (e) => {
+      if (e.target.closest('button')?.onclick) return;
+      card.classList.toggle('collapsed');
+    });
+
+    const meals = document.createElement('div');
+    meals.className = 'day-meals';
+
+    profile.slots.forEach(slot => {
+      const meal = dayData[slot];
+      const row = document.createElement('div');
+      row.className = `meal-row${meal?._indulgence ? ' indulgence-meal' : ''}`;
+      row.innerHTML = `
+        <span class="meal-icon">${SLOT_ICONS[slot] || '🍽️'}</span>
+        <div class="meal-info">
+          <div class="meal-slot-name">${slot}</div>
+          <div class="meal-name${meal ? '' : ' empty'}">${meal ? meal.name : 'Not planned'}</div>
+        </div>
+        ${meal ? `<span class="meal-tag${meal._indulgence ? ' indulgence' : ''}">${meal._indulgence ? '✨' : meal.cuisine || ''}</span>` : ''}
+      `;
+      if (meal) {
+        row.addEventListener('click', () => openRecipe(dayKey, slot));
+      } else {
+        row.addEventListener('click', () => openMealIndulgence(dayKey, slot));
+      }
+      meals.appendChild(row);
+    });
+
+    card.appendChild(header);
+    card.appendChild(meals);
+    body.appendChild(card);
+  });
+}
+
+// ── PLAN THIS WEEK OVERLAY ───────────────────────────────────
+function openPlanWeek() {
+  // Pre-fill from profile
+  setSelected('pw-goal', profile.goal, true);
+  setSelected('pw-cuisine', profile.cuisine);
+  setSelected('pw-dietary', profile.dietary);
+  document.getElementById('plan-week-overlay').classList.add('open');
+}
+
+function closePlanWeek(e) {
+  if (e && e.target !== document.getElementById('plan-week-overlay')) return;
+  document.getElementById('plan-week-overlay').classList.remove('open');
+}
+
+async function generateWeek() {
+  const goal = getSelected('pw-goal')[0] || profile.goal;
+  const cuisine = getSelected('pw-cuisine');
+  const dietary = getSelected('pw-dietary');
+
+  if (!goal || !cuisine.length || !dietary.length) {
+    showToast('Please select goal, cuisine, and dietary type');
+    return;
+  }
+
+  planWeekOverrides = { goal, cuisine, dietary };
+  document.getElementById('plan-week-overlay').classList.remove('open');
+
+  showLoading('Building your week's menu…');
+  try {
+    const result = await callGemini(buildWeekPrompt(goal, cuisine, dietary));
+    weekPlan = parseWeekPlan(result);
+    compileShopping();
+    saveToStorage();
+    renderWeek();
+    showToast('Your week is planned! 🎉');
+  } catch(e) {
+    showToast('Generation failed — check your API key');
+    console.error(e);
+  }
+  hideLoading();
+}
+
+// ── INDULGENCE ───────────────────────────────────────────────
+function openDayIndulgence(dayKey, e) {
+  e.stopPropagation();
+  indulgeTarget = { type: 'day', dayKey };
+  document.getElementById('indulge-title').textContent = `${DAY_NAMES[dayKey]} — Indulgence Day`;
+  document.getElementById('indulge-sub').textContent = 'Choose your mood and we\'ll remake the whole day.';
+  document.getElementById('indulge-overlay').classList.add('open');
+}
+
+function openMealIndulgence(dayKey, slot) {
+  indulgeTarget = { type: 'meal', dayKey, slot };
+  document.getElementById('indulge-title').textContent = `${slot} Indulgence`;
+  document.getElementById('indulge-sub').textContent = 'Choose your mood for this meal.';
+  document.getElementById('indulge-overlay').classList.add('open');
+}
+
+async function applyIndulgence(mood) {
+  closeOverlay('indulge-overlay');
+  if (!indulgeTarget) return;
+
+  showLoading(`Finding the perfect ${mood.toLowerCase()} meal…`);
+  try {
+    if (indulgeTarget.type === 'day') {
+      const result = await callGemini(buildIndulgenceDayPrompt(mood));
+      const parsed = parseWeekPlan(result, true);
+      if (!weekPlan[indulgeTarget.dayKey]) weekPlan[indulgeTarget.dayKey] = {};
+      weekPlan[indulgeTarget.dayKey] = { ...parsed[DAYS[0]] || {}, _indulgence: true };
+    } else {
+      const result = await callGemini(buildIndulgenceMealPrompt(mood, indulgeTarget.slot));
+      const meal = parseSingleMeal(result, indulgeTarget.slot);
+      if (meal) {
+        if (!weekPlan[indulgeTarget.dayKey]) weekPlan[indulgeTarget.dayKey] = {};
+        weekPlan[indulgeTarget.dayKey][indulgeTarget.slot] = { ...meal, _indulgence: true };
+      }
+    }
+    compileShopping();
+    saveToStorage();
+    renderWeek();
+    showToast('✨ Indulgence applied!');
+  } catch(e) {
+    showToast('Failed — try again');
+    console.error(e);
+  }
+  hideLoading();
+  indulgeTarget = null;
+}
+
+// ── RECIPE ───────────────────────────────────────────────────
+async function openRecipe(dayKey, slot) {
+  const meal = weekPlan[dayKey]?.[slot];
+  if (!meal) return;
+
+  document.getElementById('recipe-content').innerHTML = `<div class="flex-center" style="padding:40px"><div class="spinner"></div></div>`;
+  document.getElementById('recipe-overlay').classList.add('open');
+
+  if (!meal.recipe) {
+    showLoading('Fetching recipe…');
+    try {
+      const result = await callGemini(buildRecipePrompt(meal.name));
+      meal.recipe = parseRecipe(result);
+      saveToStorage();
+    } catch(e) {
+      showToast('Could not load recipe');
+    }
+    hideLoading();
+  }
+
+  renderRecipeSheet(meal, dayKey, slot);
+}
+
+function renderRecipeSheet(meal, dayKey, slot) {
+  const r = meal.recipe || {};
+  const ytQuery = encodeURIComponent(`how to make ${meal.name} recipe`);
+  document.getElementById('recipe-content').innerHTML = `
+    <div class="sheet-title">${meal.name}</div>
+    <div class="recipe-meta">
+      ${meal.cuisine ? `<div class="meta-chip">🌍 ${meal.cuisine}</div>` : ''}
+      ${r.prepTime ? `<div class="meta-chip">⏱ Prep ${r.prepTime}</div>` : ''}
+      ${r.cookTime ? `<div class="meta-chip">🔥 Cook ${r.cookTime}</div>` : ''}
+      ${r.difficulty ? `<div class="meta-chip">📊 ${r.difficulty}</div>` : ''}
+    </div>
+    ${r.ingredients?.length ? `
+      <div class="recipe-section-title">Ingredients</div>
+      ${r.ingredients.map(ing => `
+        <div class="ingredient-item">
+          <span class="ingredient-qty">${ing.qty || ''}</span>
+          <span>${ing.name}</span>
+        </div>`).join('')}
+    ` : ''}
+    ${r.steps?.length ? `
+      <div class="recipe-section-title">Method</div>
+      ${r.steps.map((step, i) => `
+        <div class="step-item">
+          <div class="step-num">${i + 1}</div>
+          <div>${step}</div>
+        </div>`).join('')}
+    ` : ''}
+    <a href="https://www.youtube.com/results?search_query=${ytQuery}" target="_blank" class="btn-yt">
+      ▶ Find on YouTube
+    </a>
+    <button class="btn-add-shopping" onclick="addRecipeToShopping('${dayKey}','${slot}')">
+      🛒 Add ingredients to Shopping List
+    </button>
+  `;
+}
+
+function addRecipeToShopping(dayKey, slot) {
+  const meal = weekPlan[dayKey]?.[slot];
+  if (!meal?.recipe?.ingredients) { showToast('No ingredients to add'); return; }
+  meal.recipe.ingredients.forEach(ing => {
+    addToShoppingList(ing.name, ing.qty, 'Pantry', false);
+  });
+  saveToStorage();
+  showToast('Added to shopping list!');
+}
+
+// ── SHOPPING ─────────────────────────────────────────────────
+function compileShopping() {
+  shoppingList = {};
+  DAYS.forEach(day => {
+    const dayData = weekPlan[day] || {};
+    profile.slots.forEach(slot => {
+      const meal = dayData[slot];
+      if (!meal?.recipe?.ingredients) return;
+      meal.recipe.ingredients.forEach(ing => {
+        addToShoppingList(ing.name, ing.qty, ing.category || 'Pantry', ing.essential !== false);
+      });
+    });
+  });
+}
+
+function addToShoppingList(name, qty, category = 'Pantry', essential = true) {
+  if (!shoppingList[category]) shoppingList[category] = [];
+  const existing = shoppingList[category].find(i => i.name.toLowerCase() === name.toLowerCase());
+  if (!existing) {
+    shoppingList[category].push({ name, qty: qty || '', checked: false, essential });
+  }
+}
+
+function renderShopping() {
+  const body = document.getElementById('shop-body');
+  const cats = Object.keys(shoppingList);
+
+  if (!cats.length) {
+    body.innerHTML = `<div class="empty-state"><div class="empty-icon">🛒</div><h3>No items yet</h3><p>Generate your week to build a shopping list.</p></div>`;
+    return;
+  }
+
+  const isOrder = shopView === 'order';
+  body.innerHTML = '';
+
+  const catOrder = ['Produce','Protein','Dairy','Pantry','Spices','Other'];
+  const sorted = [...new Set([...catOrder, ...cats])].filter(c => cats.includes(c));
+
+  sorted.forEach(cat => {
+    let items = shoppingList[cat] || [];
+    if (isOrder) {
+      items = items.filter(i => i.essential && !PANTRY_STAPLES.some(s => i.name.toLowerCase().includes(s)));
+    }
+    if (!items.length) return;
+
+    const section = document.createElement('div');
+    section.className = 'shop-category';
+
+    const header = document.createElement('div');
+    header.className = 'shop-cat-header';
+    header.innerHTML = `<span class="shop-cat-name">${cat}</span><span class="shop-cat-count">${items.length} item${items.length !== 1 ? 's' : ''}</span>`;
+
+    section.appendChild(header);
+    items.forEach((item, idx) => {
+      const itemEl = document.createElement('div');
+      itemEl.className = `shop-item${item.checked ? ' checked' : ''}`;
+      itemEl.innerHTML = `
+        <div class="shop-check">${item.checked ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>' : ''}</div>
+        <span class="shop-item-name">${item.name}</span>
+        <span class="shop-item-qty">${item.qty || ''}</span>`;
+      itemEl.addEventListener('click', () => {
+        shoppingList[cat][idx].checked = !shoppingList[cat][idx].checked;
+        saveToStorage();
+        renderShopping();
+      });
+      section.appendChild(itemEl);
+    });
+    body.appendChild(section);
+  });
+}
+
+function setShopView(v) {
+  shopView = v;
+  document.getElementById('toggle-full').classList.toggle('active', v === 'full');
+  document.getElementById('toggle-order').classList.toggle('active', v === 'order');
+  renderShopping();
+}
+
+// ── SETTINGS ─────────────────────────────────────────────────
+function renderSettings() {
+  document.getElementById('s-dietary').textContent = profile.dietary.join(', ') || '—';
+  document.getElementById('s-cuisine').textContent = profile.cuisine.join(', ') || '—';
+  document.getElementById('s-goal').textContent = profile.goal || '—';
+  document.getElementById('s-health').textContent = profile.health.join(', ') || 'None';
+  document.getElementById('s-slots').textContent = profile.slots.join(', ') || '—';
+  document.getElementById('s-apikey').value = profile.apiKey || '';
+  document.getElementById('s-ingredients').value = profile.ingredients || '';
+  document.getElementById('s-notif').checked = profile.notifEnabled;
+}
+
+function saveIngredients() {
+  profile.ingredients = document.getElementById('s-ingredients').value;
+  saveToStorage();
+  showToast('Saved!');
+}
+
+function saveApiKey() {
+  profile.apiKey = document.getElementById('s-apikey').value.trim();
+  saveToStorage();
+  showToast('API key updated');
+}
+
+function clearAllData() {
+  if (!confirm('Clear all data and start over?')) return;
+  localStorage.clear();
+  location.reload();
+}
+
+// Edit settings sheets
+function openEditSheet(type) {
+  editTarget = type;
+  const titles = { dietary:'Dietary Type', cuisine:'Cuisine Preference', goal:'Weekly Goal', health:'Health Conditions', slots:'Meal Slots' };
+  document.getElementById('edit-sheet-title').textContent = titles[type] || type;
+  const body = document.getElementById('edit-sheet-body');
+  body.innerHTML = '';
+
+  if (type === 'slots') {
+    const grid = document.createElement('div');
+    grid.className = 'slot-grid';
+    const SLOT_ALL = ['Breakfast','Morning Snack','Lunch','Evening Snack','Dinner','Late Night Snack'];
+    SLOT_ALL.forEach(slot => {
+      const row = document.createElement('div');
+      row.className = 'slot-row';
+      row.innerHTML = `<span>${SLOT_ICONS[slot]} ${slot}</span><label class="toggle"><input type="checkbox" data-slot="${slot}" ${profile.slots.includes(slot) ? 'checked' : ''}><span class="toggle-track"></span></label>`;
+      grid.appendChild(row);
+    });
+    body.appendChild(grid);
+  } else {
+    const opts = {
+      dietary: ['Vegan','Vegetarian (Indian)','Vegetarian + Eggs','Fish Only','Seafood','Non-Vegetarian','Jain','Other'],
+      cuisine: ['Indian','Mediterranean','Asian','Continental / Western','Middle Eastern','Mexican','No preference'],
+      goal: ['Lean / Cut','High Protein','Keto / Low Carb','Carb Heavy','Balanced','Bulking'],
+      health: ['Diabetes','Thyroid','PCOS','Hypertension','High Cholesterol','IBS / Gut Sensitivity','None']
+    };
+    const isSingle = type === 'goal';
+    const grid = document.createElement('div');
+    grid.className = 'chip-grid';
+    grid.id = 'edit-chips';
+    opts[type].forEach(val => {
+      const btn = document.createElement('button');
+      btn.className = `chip${type === 'cuisine' ? ' sage' : ''}`;
+      btn.dataset.val = val;
+      const current = isSingle ? profile[type] : profile[type];
+      if (isSingle ? current === val : current.includes(val)) btn.classList.add('selected');
+      btn.addEventListener('click', () => {
+        if (isSingle) grid.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+        btn.classList.toggle('selected');
+      });
+      grid.appendChild(btn);
+    });
+    body.appendChild(grid);
+  }
+  document.getElementById('edit-overlay').classList.add('open');
+}
+
+function saveEditSheet() {
+  if (editTarget === 'slots') {
+    profile.slots = [...document.querySelectorAll('#edit-sheet-body input[type=checkbox]:checked')].map(i => i.dataset.slot);
+    if (!profile.slots.length) profile.slots = ['Breakfast','Lunch','Dinner'];
+  } else {
+    const isSingle = editTarget === 'goal';
+    const vals = [...document.querySelectorAll('#edit-chips .chip.selected')].map(c => c.dataset.val);
+    if (isSingle) profile[editTarget] = vals[0] || profile[editTarget];
+    else profile[editTarget] = vals;
+  }
+  saveToStorage();
+  renderSettings();
+  closeOverlay('edit-overlay');
+  showToast('Settings updated');
+}
+
+// ── GEMINI API ───────────────────────────────────────────────
+async function callGemini(prompt) {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${profile.apiKey}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.85, maxOutputTokens: 4000 }
+    })
+  });
+  if (!res.ok) throw new Error(`Gemini error: ${res.status}`);
+  const data = await res.json();
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+}
+
+function buildWeekPrompt(goal, cuisine, dietary) {
+  const health = profile.health.filter(h => h !== 'None');
+  const ingredients = profile.ingredients;
+  return `You are a professional nutritionist and chef. Generate a full week meal plan (Monday to Sunday) for someone with these preferences:
+
+DIETARY TYPE: ${dietary.join(', ')}${profile.dietaryOther ? ` (also: ${profile.dietaryOther})` : ''}
+CUISINE PREFERENCE: ${cuisine.join(', ')}
+WEEKLY GOAL: ${goal}
+HEALTH CONDITIONS: ${health.length ? health.join(', ') : 'None'}
+MEAL SLOTS: ${profile.slots.join(', ')}
+${ingredients ? `INGREDIENTS ON HAND (prefer to use these): ${ingredients}` : ''}
+
+RULES:
+- No repeated meals across the week
+- Every meal must respect the dietary type — no exceptions
+- Health conditions must be respected: ${health.length ? health.map(h => {
+    if (h === 'Diabetes') return 'low glycemic index foods, no refined sugar';
+    if (h === 'Thyroid') return 'avoid raw cruciferous vegetables, include iodine-rich foods';
+    if (h === 'PCOS') return 'low sugar, high fibre, anti-inflammatory foods';
+    if (h === 'Hypertension') return 'low sodium, high potassium';
+    if (h === 'High Cholesterol') return 'low saturated fat, high fibre';
+    if (h === 'IBS / Gut Sensitivity') return 'low FODMAP, avoid triggers';
+    return h;
+  }).join('; ') : 'no restrictions'}
+- Vary cuisines across the week where multiple are selected
+- Keep meals practical and realistic to cook at home
+
+Respond ONLY in this exact JSON format, no markdown, no explanation:
+{
+  "Mon": {
+    ${profile.slots.map(s => `"${s}": {"name": "Meal Name", "cuisine": "Indian", "tag": "High Protein"}`).join(',\n    ')}
+  },
+  "Tue": { ... },
+  "Wed": { ... },
+  "Thu": { ... },
+  "Fri": { ... },
+  "Sat": { ... },
+  "Sun": { ... }
+}`;
+}
+
+function buildIndulgenceDayPrompt(mood) {
+  const health = profile.health.filter(h => h !== 'None');
+  return `Generate a full day's meals (${profile.slots.join(', ')}) with a "${mood}" indulgence theme.
+DIETARY TYPE: ${profile.dietary.join(', ')}
+HEALTH CONDITIONS: ${health.length ? health.join(', ') + ' — still respect these even in indulgence mode' : 'None'}
+MOOD: ${mood}
+
+Respond in JSON with only one day, key it as "Mon":
+{ "Mon": { ${profile.slots.map(s => `"${s}": {"name":"...", "cuisine":"...", "tag":"..."}`).join(', ')} } }
+No markdown, no explanation.`;
+}
+
+function buildIndulgenceMealPrompt(mood, slot) {
+  const health = profile.health.filter(h => h !== 'None');
+  return `Suggest one ${slot} meal with a "${mood}" indulgence theme.
+DIETARY TYPE: ${profile.dietary.join(', ')}
+HEALTH CONDITIONS: ${health.length ? health.join(', ') + ' — respect these' : 'None'}
+
+Respond in JSON:
+{ "${slot}": {"name":"...", "cuisine":"...", "tag":"..."} }
+No markdown, no explanation.`;
+}
+
+function buildRecipePrompt(mealName) {
+  const health = profile.health.filter(h => h !== 'None');
+  return `Provide a detailed home-cooking recipe for: "${mealName}"
+${health.length ? `Adjust for: ${health.join(', ')}` : ''}
+
+Respond ONLY in this JSON format, no markdown:
+{
+  "prepTime": "10 mins",
+  "cookTime": "20 mins",
+  "difficulty": "Easy",
+  "ingredients": [
+    {"name": "ingredient name", "qty": "200g", "category": "Produce", "essential": true}
+  ],
+  "steps": [
+    "Step description here",
+    "Next step here"
+  ]
+}
+Categories must be one of: Produce, Protein, Dairy, Pantry, Spices`;
+}
+
+// ── PARSERS ──────────────────────────────────────────────────
+function parseWeekPlan(text, singleDay = false) {
+  try {
+    const clean = text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    return parsed;
+  } catch(e) {
+    console.error('Parse error:', e, text);
+    return {};
+  }
+}
+
+function parseSingleMeal(text, slot) {
+  try {
+    const clean = text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    return parsed[slot] || null;
+  } catch(e) {
+    return null;
+  }
+}
+
+function parseRecipe(text) {
+  try {
+    const clean = text.replace(/```json|```/g, '').trim();
+    return JSON.parse(clean);
+  } catch(e) {
+    return null;
+  }
+}
+
+// ── NOTIFICATIONS ────────────────────────────────────────────
+async function requestNotificationPermission() {
+  if (!('Notification' in window)) return;
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    profile.notifEnabled = true;
+    saveToStorage();
+    scheduleNotifications();
+  }
+}
+
+function scheduleNotifications() {
+  if (!profile.notifEnabled || !('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
+  // Schedule for next Sunday
+  scheduleSundayNotif(18, 0, 'Plan your week ahead 🗓', "Tap to generate your menu for the week ahead.");
+  scheduleSundayNotif(22, 0, 'Last chance to plan 🌙', "Set up your weekly menu before Monday kicks in.");
+}
+
+function scheduleSundayNotif(hour, min, title, body) {
+  const now = new Date();
+  const next = new Date(now);
+  // Find next Sunday
+  const daysUntilSun = (7 - now.getDay()) % 7 || 7;
+  next.setDate(now.getDate() + daysUntilSun);
+  next.setHours(hour, min, 0, 0);
+  const delay = next - now;
+  if (delay > 0 && delay < 7 * 24 * 60 * 60 * 1000) {
+    setTimeout(() => {
+      new Notification(title, { body, icon: '/favicon.ico' });
+    }, delay);
+  }
+}
+
+async function toggleNotifications(enabled) {
+  if (enabled) {
+    await requestNotificationPermission();
+  } else {
+    profile.notifEnabled = false;
+    saveToStorage();
+  }
+}
+
+// ── UI HELPERS ───────────────────────────────────────────────
+function closeOverlay(id, e) {
+  if (e && e.target !== document.getElementById(id)) return;
+  document.getElementById(id).classList.remove('open');
+}
+
+function showLoading(msg) {
+  document.getElementById('loading-msg').textContent = msg || 'Loading…';
+  document.getElementById('loading-overlay').classList.add('show');
+}
+
+function hideLoading() {
+  document.getElementById('loading-overlay').classList.remove('show');
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── BOOT ─────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
