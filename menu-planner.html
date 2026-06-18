@@ -126,9 +126,24 @@
     padding: 7px 13px; border-radius: 99px;
     border: 1.5px solid var(--border); background: var(--cream);
     font-size: 13px; color: var(--ink); transition: all 0.15s;
+    cursor: pointer;
   }
-  .chip.selected { background: var(--terra); border-color: var(--terra); color: var(--white); }
-  .chip.sage.selected { background: var(--sage); border-color: var(--sage); color: var(--white); }
+  .chip:hover { border-color: var(--terra); }
+  .chip.selected {
+    background: #1A1A1A;
+    border-color: #1A1A1A;
+    color: #7FFFD4;
+    font-weight: 700;
+    box-shadow: 0 0 8px rgba(127,255,212,0.35);
+  }
+  .chip.sage:hover { border-color: var(--sage); }
+  .chip.sage.selected {
+    background: #1A1A1A;
+    border-color: #1A1A1A;
+    color: #ADFF6C;
+    font-weight: 700;
+    box-shadow: 0 0 8px rgba(173,255,108,0.35);
+  }
 
   /* Toggle chips for meal slots */
   .slot-grid { display: flex; flex-direction: column; gap: 8px; }
@@ -488,12 +503,9 @@
   .btn-verify:hover { background: var(--sage-dark); }
   .btn-verify:disabled { background: var(--border); color: var(--muted); }
 
-  .api-status {
-    margin-top: 8px; padding: 9px 12px; border-radius: var(--radius-sm);
-    font-size: 13px; font-weight: 600; display: none;
-  }
-  .api-status.success { background: var(--sage-light); color: var(--sage-dark); display: block; }
-  .api-status.error { background: #FDECEA; color: var(--error); display: block; }
+  .api-status { margin-top: 8px; padding: 9px 12px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; display: none; }
+  .api-status.success { background: var(--sage-light); color: var(--sage-dark); display: block !important; }
+  .api-status.error { background: #FDECEA; color: var(--error); display: block !important; }
   .api-privacy {
     margin-top: 10px; font-size: 12px; color: var(--muted);
     display: flex; align-items: flex-start; gap: 6px; line-height: 1.4;
@@ -571,7 +583,7 @@
 
       <!-- Step 2: Dietary Type -->
       <div class="step-card">
-        <div class="step-label">Step 2 of 6</div>
+        <div class="step-label">Step 2 of 7</div>
         <div class="step-title">Dietary Type</div>
         <div class="step-desc">Pick all that apply — your week will mix across these.</div>
         <div class="chip-grid" id="ob-dietary">
@@ -589,7 +601,7 @@
 
       <!-- Step 3: Cuisine -->
       <div class="step-card">
-        <div class="step-label">Step 3 of 6</div>
+        <div class="step-label">Step 3 of 7</div>
         <div class="step-title">Cuisine Preference</div>
         <div class="step-desc">Pick one or more — Gemini will mix across them.</div>
         <div class="chip-grid" id="ob-cuisine">
@@ -605,7 +617,7 @@
 
       <!-- Step 4: Weekly Goal -->
       <div class="step-card">
-        <div class="step-label">Step 4 of 6</div>
+        <div class="step-label">Step 4 of 7</div>
         <div class="step-title">Weekly Goal</div>
         <div class="step-desc">Sets the nutritional direction for your meals.</div>
         <div class="chip-grid" id="ob-goal">
@@ -620,7 +632,7 @@
 
       <!-- Step 5: Health Conditions -->
       <div class="step-card">
-        <div class="step-label">Step 5 of 6</div>
+        <div class="step-label">Step 5 of 7</div>
         <div class="step-title">Health Conditions</div>
         <div class="step-desc">Optional. Meal suggestions will be adjusted accordingly.</div>
         <div class="chip-grid" id="ob-health">
@@ -635,9 +647,64 @@
         <div class="disclaimer">⚠️ Health suggestions are general food guidance only — not medical advice. Please consult your doctor for personalised recommendations.</div>
       </div>
 
-      <!-- Step 6: Meal Slots -->
+      <!-- Step 6: Calorie Target -->
       <div class="step-card">
-        <div class="step-label">Step 6 of 6</div>
+        <div class="step-label">Step 6 of 7</div>
+        <div class="step-title">Calorie & Body Info</div>
+        <div class="step-desc">Optional but recommended — helps suggest meals that match your actual energy needs.</div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+
+          <div>
+            <div class="api-paste-label" style="margin-bottom:5px">Maintenance Calories (kcal/day)</div>
+            <input type="number" id="ob-calories" placeholder="e.g. 2000" style="width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;background:white;outline:none">
+            <div style="font-size:12px;color:var(--muted);margin-top:5px">Don't know yours? Fill in your details below and we'll estimate it.</div>
+          </div>
+
+          <div style="background:var(--cream);border-radius:var(--radius-sm);padding:14px;border:1px solid var(--border);display:flex;flex-direction:column;gap:10px">
+            <div style="font-size:12px;font-weight:700;color:var(--terra);text-transform:uppercase;letter-spacing:0.06em">Quick Calculator</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <div>
+                <div class="api-paste-label" style="margin-bottom:4px">Age</div>
+                <input type="number" id="ob-age" placeholder="25" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;background:white;outline:none">
+              </div>
+              <div>
+                <div class="api-paste-label" style="margin-bottom:4px">Weight (kg)</div>
+                <input type="number" id="ob-weight" placeholder="70" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;background:white;outline:none">
+              </div>
+              <div>
+                <div class="api-paste-label" style="margin-bottom:4px">Height (cm)</div>
+                <input type="number" id="ob-height" placeholder="170" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;background:white;outline:none">
+              </div>
+              <div>
+                <div class="api-paste-label" style="margin-bottom:4px">Biological Sex</div>
+                <select id="ob-sex" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;background:white;outline:none">
+                  <option value="">Select</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <div class="api-paste-label" style="margin-bottom:6px">Activity Level</div>
+              <div class="chip-grid" id="ob-activity">
+                <button class="chip" data-val="sedentary">Sedentary</button>
+                <button class="chip" data-val="light">Lightly Active</button>
+                <button class="chip" data-val="moderate">Moderately Active</button>
+                <button class="chip" data-val="active">Very Active</button>
+              </div>
+            </div>
+            <button onclick="calculateCalories()" style="width:100%;padding:12px;border-radius:var(--radius-sm);background:var(--sage);color:white;font-size:14px;font-weight:700;margin-top:4px">
+              Calculate My Calories →
+            </button>
+            <div id="calorie-result" style="display:none;padding:10px 12px;background:var(--sage-light);border-radius:var(--radius-sm);font-size:13px;color:var(--sage-dark);font-weight:600"></div>
+          </div>
+        </div>
+        <div class="disclaimer mt12">ℹ️ Calorie info is used only to guide meal portion suggestions. This is not medical nutrition advice.</div>
+      </div>
+
+      <!-- Step 7: Meal Slots -->
+      <div class="step-card">
+        <div class="step-label">Step 7 of 7</div>
         <div class="step-title">Active Meal Slots</div>
         <div class="step-desc">Turn off what you don't need — hidden across the whole week.</div>
         <div class="slot-grid" id="ob-slots">
@@ -722,6 +789,11 @@
           <span class="settings-row-label">Meal Slots</span>
           <span class="settings-row-val" id="s-slots"></span>
           <button class="settings-edit-btn" onclick="openEditSheet('slots')">Edit</button>
+        </div>
+        <div class="settings-row">
+          <span class="settings-row-label">Maintenance Calories</span>
+          <span class="settings-row-val" id="s-calories"></span>
+          <button class="settings-edit-btn" onclick="openEditSheet('calories')">Edit</button>
         </div>
       </div>
 
@@ -886,14 +958,20 @@ let profile = {
   health: [],
   slots: ['Breakfast','Morning Snack','Lunch','Evening Snack','Dinner','Late Night Snack'],
   ingredients: '',
-  notifEnabled: false
+  notifEnabled: false,
+  calories: '',
+  age: '',
+  weight: '',
+  height: '',
+  activityLevel: ''
 };
-let weekPlan = {}; // { 'Mon': { Breakfast: {name,cuisine,tag,recipe}, ... }, ... }
-let shoppingList = {}; // { category: [{name,qty,checked,essential}] }
+let weekPlan = {};
+let shoppingList = {};
 let shopView = 'full';
-let indulgeTarget = null; // { type: 'day'|'meal', dayKey, slot }
+let indulgeTarget = null;
 let editTarget = null;
 let planWeekOverrides = {};
+let apiVerified = false;
 
 const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DAY_NAMES = { Mon:'Monday', Tue:'Tuesday', Wed:'Wednesday', Thu:'Thursday', Fri:'Friday', Sat:'Saturday', Sun:'Sunday' };
@@ -963,24 +1041,30 @@ function getWeekDates() {
 }
 
 // ── ONBOARDING ───────────────────────────────────────────────
-function setupChipGroups() {
-  document.querySelectorAll('.chip-grid').forEach(grid => {
-    const isSingle = grid.id === 'ob-goal' || grid.id === 'pw-goal';
-    grid.querySelectorAll('.chip').forEach(chip => {
-      chip.addEventListener('click', () => {
-        if (isSingle) {
-          grid.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
-        }
-        chip.classList.toggle('selected');
-        // Show other input
-        if (chip.dataset.val === 'Other' && (grid.id === 'ob-dietary' || grid.id === 'pw-dietary')) {
-          const inp = document.getElementById('ob-dietary-other');
-          if (inp) inp.classList.toggle('visible', chip.classList.contains('selected'));
-        }
-      });
-    });
-  });
-}
+const SINGLE_SELECT_GRIDS = ['ob-goal','pw-goal','ob-activity','edit-activity'];
+
+// Top-level chip handler — registered once, never inside a function
+document.addEventListener('click', function(e) {
+  const chip = e.target.closest('.chip');
+  if (!chip) return;
+  const grid = chip.closest('.chip-grid');
+  if (!grid) return;
+  e.preventDefault();
+  const isSingle = SINGLE_SELECT_GRIDS.includes(grid.id);
+  if (isSingle) {
+    grid.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+    chip.classList.add('selected');
+  } else {
+    chip.classList.toggle('selected');
+  }
+  if (chip.dataset.val === 'Other' && ['ob-dietary','pw-dietary'].includes(grid.id)) {
+    const inp = document.getElementById('ob-dietary-other');
+    if (inp) inp.classList.toggle('visible', chip.classList.contains('selected'));
+  }
+});
+
+function initChipDelegation() { /* no-op: handled at top level above */ }
+function setupChipGroups() { /* no-op: handled at top level above */ }
 
 function getSelected(gridId) {
   return [...document.querySelectorAll(`#${gridId} .chip.selected`)].map(c => c.dataset.val);
@@ -988,7 +1072,8 @@ function getSelected(gridId) {
 
 function setSelected(gridId, vals, single = false) {
   document.querySelectorAll(`#${gridId} .chip`).forEach(c => {
-    c.classList.toggle('selected', single ? vals === c.dataset.val : vals.includes(c.dataset.val));
+    const match = single ? vals === c.dataset.val : (Array.isArray(vals) && vals.includes(c.dataset.val));
+    c.classList.toggle('selected', match);
   });
 }
 
@@ -997,29 +1082,33 @@ async function verifyApiKey() {
   const status = document.getElementById('api-status');
   const btn = document.getElementById('verify-btn');
   if (!key) { showToast('Paste your API key first'); return; }
-  if (!key.startsWith('AIza')) {
-    status.className = 'api-status error';
-    status.textContent = '✗ That doesn\'t look right — Gemini keys start with "AIza". Please check and try again.';
-    return;
-  }
   btn.disabled = true; btn.textContent = 'Checking…';
   status.className = 'api-status'; status.textContent = '';
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`, {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: 'Say "ok" only.' }] }], generationConfig: { maxOutputTokens: 5 } })
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': key
+      },
+      body: JSON.stringify({ contents: [{ parts: [{ text: 'Say ok.' }] }], generationConfig: { maxOutputTokens: 5 } })
     });
     if (res.ok) {
-      status.className = 'api-status success';
-      status.textContent = '✓ Key verified! You\'re ready to continue.';
       profile.apiKey = key;
+      apiVerified = true;
+      status.className = 'api-status success';
+      status.innerHTML = '✓ Key verified and connected! <strong>Scroll down to complete your setup.</strong>';
+      setTimeout(() => {
+        document.querySelector('#ob-dietary')?.closest('.step-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 600);
     } else {
       const err = await res.json();
+      apiVerified = false;
       status.className = 'api-status error';
-      status.textContent = `✗ Key error: ${err.error?.message || 'Invalid key — please try again.'}`;
+      status.textContent = '✗ ' + (err.error?.message || 'Invalid key — please check and try again.');
     }
   } catch(e) {
+    apiVerified = false;
     status.className = 'api-status error';
     status.textContent = '✗ Could not connect — check your internet and try again.';
   }
@@ -1027,9 +1116,11 @@ async function verifyApiKey() {
 }
 
 function saveOnboarding() {
-  const apiKey = document.getElementById('ob-apikey').value.trim();
-  if (!apiKey) { showToast('Please enter your Gemini API key'); return; }
-  if (!profile.apiKey) { showToast('Please verify your API key first'); return; }
+  if (!apiVerified || !profile.apiKey) {
+    showToast('Please verify your API key first ↑');
+    document.getElementById('ob-apikey')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
   const dietary = getSelected('ob-dietary');
   if (!dietary.length) { showToast('Pick at least one dietary type'); return; }
   const cuisine = getSelected('ob-cuisine');
@@ -1037,7 +1128,6 @@ function saveOnboarding() {
   const goal = getSelected('ob-goal');
   if (!goal.length) { showToast('Pick a weekly goal'); return; }
 
-  profile.apiKey = apiKey;
   profile.dietary = dietary;
   profile.dietaryOther = document.getElementById('ob-dietary-other')?.value || '';
   profile.cuisine = cuisine;
@@ -1045,12 +1135,50 @@ function saveOnboarding() {
   profile.health = getSelected('ob-health');
   profile.slots = [...document.querySelectorAll('#ob-slots input[type=checkbox]:checked')].map(i => i.dataset.slot);
   if (!profile.slots.length) profile.slots = ['Breakfast','Lunch','Dinner'];
+  // Calorie info
+  const cals = document.getElementById('ob-calories')?.value;
+  if (cals) profile.calories = cals;
+  profile.age = document.getElementById('ob-age')?.value || '';
+  profile.weight = document.getElementById('ob-weight')?.value || '';
+  profile.height = document.getElementById('ob-height')?.value || '';
+  profile.activityLevel = getSelected('ob-activity')[0] || '';
 
   saveToStorage();
   localStorage.setItem('mp_week_start', getWeekStart());
   requestNotificationPermission();
   showMainApp();
   openPlanWeek();
+}
+
+function calculateCalories() {
+  const age = parseFloat(document.getElementById('ob-age')?.value);
+  const weight = parseFloat(document.getElementById('ob-weight')?.value);
+  const height = parseFloat(document.getElementById('ob-height')?.value);
+  const sex = document.getElementById('ob-sex')?.value;
+  const activity = getSelected('ob-activity')[0];
+  const result = document.getElementById('calorie-result');
+
+  if (!age || !weight || !height || !sex || !activity) {
+    result.style.display = 'block';
+    result.style.background = '#FDECEA';
+    result.style.color = 'var(--error)';
+    result.textContent = 'Please fill in all fields above to calculate.';
+    return;
+  }
+
+  // Mifflin-St Jeor BMR
+  let bmr = sex === 'male'
+    ? (10 * weight) + (6.25 * height) - (5 * age) + 5
+    : (10 * weight) + (6.25 * height) - (5 * age) - 161;
+
+  const multipliers = { sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725 };
+  const tdee = Math.round(bmr * (multipliers[activity] || 1.2));
+
+  document.getElementById('ob-calories').value = tdee;
+  result.style.display = 'block';
+  result.style.background = 'var(--sage-light)';
+  result.style.color = 'var(--sage-dark)';
+  result.innerHTML = `✓ Estimated maintenance: <strong>${tdee} kcal/day</strong> — filled in above. Adjust if you know better.`;
 }
 
 function showMainApp() {
@@ -1171,7 +1299,7 @@ async function generateWeek() {
   planWeekOverrides = { goal, cuisine, dietary };
   document.getElementById('plan-week-overlay').classList.remove('open');
 
-  showLoading('Building your week's menu…');
+  showLoading("Building your week's menu2026");
   try {
     const result = await callGemini(buildWeekPrompt(goal, cuisine, dietary));
     weekPlan = parseWeekPlan(result);
@@ -1387,6 +1515,7 @@ function renderSettings() {
   document.getElementById('s-goal').textContent = profile.goal || '—';
   document.getElementById('s-health').textContent = profile.health.join(', ') || 'None';
   document.getElementById('s-slots').textContent = profile.slots.join(', ') || '—';
+  document.getElementById('s-calories').textContent = profile.calories ? `${profile.calories} kcal/day` : 'Not set';
   document.getElementById('s-apikey').value = profile.apiKey || '';
   document.getElementById('s-ingredients').value = profile.ingredients || '';
   document.getElementById('s-notif').checked = profile.notifEnabled;
@@ -1418,7 +1547,28 @@ function openEditSheet(type) {
   const body = document.getElementById('edit-sheet-body');
   body.innerHTML = '';
 
-  if (type === 'slots') {
+  if (type === 'calories') {
+    const sel = (v) => profile.activityLevel === v ? ' selected' : '';
+    const sexSel = (v) => profile.sex === v ? ' selected' : '';
+    body.innerHTML =
+      '<div style="margin-bottom:10px;font-size:13px;color:var(--muted)">Enter your daily maintenance calories, or use the calculator below.</div>' +
+      '<input type="number" id="edit-calories" placeholder="e.g. 2000" value="' + (profile.calories || '') + '" style="width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:15px;background:var(--cream);outline:none;margin-bottom:12px">' +
+      '<div style="font-size:12px;font-weight:700;color:var(--terra);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px">Quick Calculator</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">' +
+        '<div><div class="api-paste-label" style="margin-bottom:4px">Age</div><input type="number" id="edit-age" placeholder="25" value="' + (profile.age||'') + '" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;background:white;outline:none"></div>' +
+        '<div><div class="api-paste-label" style="margin-bottom:4px">Weight (kg)</div><input type="number" id="edit-weight" placeholder="70" value="' + (profile.weight||'') + '" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;background:white;outline:none"></div>' +
+        '<div><div class="api-paste-label" style="margin-bottom:4px">Height (cm)</div><input type="number" id="edit-height" placeholder="170" value="' + (profile.height||'') + '" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;background:white;outline:none"></div>' +
+        '<div><div class="api-paste-label" style="margin-bottom:4px">Sex</div><select id="edit-sex" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:14px;background:white;outline:none"><option value="">Select</option><option value="male"' + sexSel('male') + '>Male</option><option value="female"' + sexSel('female') + '>Female</option></select></div>' +
+      '</div>' +
+      '<div class="chip-grid" id="edit-activity" style="margin-bottom:10px">' +
+        '<button class="chip' + sel('sedentary') + '" data-val="sedentary">Sedentary</button>' +
+        '<button class="chip' + sel('light') + '" data-val="light">Lightly Active</button>' +
+        '<button class="chip' + sel('moderate') + '" data-val="moderate">Moderately Active</button>' +
+        '<button class="chip' + sel('active') + '" data-val="active">Very Active</button>' +
+      '</div>' +
+      '<button onclick="calcAndFillEdit()" style="width:100%;padding:11px;border-radius:var(--radius-sm);background:var(--sage-light);color:var(--sage-dark);font-size:14px;font-weight:700;margin-bottom:8px">Calculate & Fill \u2192</button>' +
+      '<div id="edit-calorie-result" style="display:none;padding:9px 12px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;margin-bottom:4px"></div>';
+  } else if (type === 'slots') {
     const grid = document.createElement('div');
     grid.className = 'slot-grid';
     const SLOT_ALL = ['Breakfast','Morning Snack','Lunch','Evening Snack','Dinner','Late Night Snack'];
@@ -1457,8 +1607,34 @@ function openEditSheet(type) {
   document.getElementById('edit-overlay').classList.add('open');
 }
 
+function calcAndFillEdit() {
+  const age = parseFloat(document.getElementById('edit-age')?.value);
+  const weight = parseFloat(document.getElementById('edit-weight')?.value);
+  const height = parseFloat(document.getElementById('edit-height')?.value);
+  const sex = document.getElementById('edit-sex')?.value;
+  const activity = getSelected('edit-activity')[0];
+  const result = document.getElementById('edit-calorie-result');
+  if (!age || !weight || !height || !sex || !activity) {
+    result.style.display = 'block'; result.style.background = '#FDECEA'; result.style.color = 'var(--error)';
+    result.textContent = 'Fill in all fields to calculate.'; return;
+  }
+  let bmr = sex === 'male' ? (10*weight)+(6.25*height)-(5*age)+5 : (10*weight)+(6.25*height)-(5*age)-161;
+  const multipliers = { sedentary:1.2, light:1.375, moderate:1.55, active:1.725 };
+  const tdee = Math.round(bmr * (multipliers[activity] || 1.2));
+  document.getElementById('edit-calories').value = tdee;
+  result.style.display = 'block'; result.style.background = 'var(--sage-light)'; result.style.color = 'var(--sage-dark)';
+  result.innerHTML = `✓ Estimated maintenance: <strong>${tdee} kcal/day</strong>`;
+}
+
 function saveEditSheet() {
-  if (editTarget === 'slots') {
+  if (editTarget === 'calories') {
+    profile.calories = document.getElementById('edit-calories')?.value || '';
+    profile.age = document.getElementById('edit-age')?.value || '';
+    profile.weight = document.getElementById('edit-weight')?.value || '';
+    profile.height = document.getElementById('edit-height')?.value || '';
+    profile.sex = document.getElementById('edit-sex')?.value || '';
+    profile.activityLevel = getSelected('edit-activity')[0] || '';
+  } else if (editTarget === 'slots') {
     profile.slots = [...document.querySelectorAll('#edit-sheet-body input[type=checkbox]:checked')].map(i => i.dataset.slot);
     if (!profile.slots.length) profile.slots = ['Breakfast','Lunch','Dinner'];
   } else {
@@ -1475,15 +1651,18 @@ function saveEditSheet() {
 
 // ── GEMINI API ───────────────────────────────────────────────
 async function callGemini(prompt) {
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${profile.apiKey}`, {
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': profile.apiKey
+    },
     body: JSON.stringify({
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.85, maxOutputTokens: 4000 }
     })
   });
-  if (!res.ok) throw new Error(`Gemini error: ${res.status}`);
+  if (!res.ok) throw new Error('Gemini error: ' + res.status);
   const data = await res.json();
   return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
 }
@@ -1491,6 +1670,23 @@ async function callGemini(prompt) {
 function buildWeekPrompt(goal, cuisine, dietary) {
   const health = profile.health.filter(h => h !== 'None');
   const ingredients = profile.ingredients;
+  const calories = profile.calories;
+
+  // Calculate calorie targets based on weekly goal
+  let calTarget = '';
+  if (calories) {
+    const base = parseInt(calories);
+    const targets = {
+      'Lean / Cut': `${base - 400} kcal/day (calorie deficit of ~400)`,
+      'High Protein': `${base} kcal/day (maintenance, high protein distribution)`,
+      'Keto / Low Carb': `${base - 200} kcal/day (slight deficit, very low carb)`,
+      'Carb Heavy': `${base + 200} kcal/day (slight surplus for energy)`,
+      'Balanced': `${base} kcal/day (maintenance)`,
+      'Bulking': `${base + 400} kcal/day (calorie surplus of ~400)`
+    };
+    calTarget = targets[goal] || `${base} kcal/day`;
+  }
+
   return `You are a professional nutritionist and chef. Generate a full week meal plan (Monday to Sunday) for someone with these preferences:
 
 DIETARY TYPE: ${dietary.join(', ')}${profile.dietaryOther ? ` (also: ${profile.dietaryOther})` : ''}
@@ -1498,6 +1694,7 @@ CUISINE PREFERENCE: ${cuisine.join(', ')}
 WEEKLY GOAL: ${goal}
 HEALTH CONDITIONS: ${health.length ? health.join(', ') : 'None'}
 MEAL SLOTS: ${profile.slots.join(', ')}
+${calTarget ? `DAILY CALORIE TARGET: ${calTarget} — distribute appropriately across meal slots` : ''}
 ${ingredients ? `INGREDIENTS ON HAND (prefer to use these): ${ingredients}` : ''}
 
 RULES:
@@ -1512,6 +1709,7 @@ RULES:
     if (h === 'IBS / Gut Sensitivity') return 'low FODMAP, avoid triggers';
     return h;
   }).join('; ') : 'no restrictions'}
+${calTarget ? `- Suggest meals appropriate for the calorie target — heavier meals at lunch, lighter at snacks` : ''}
 - Vary cuisines across the week where multiple are selected
 - Keep meals practical and realistic to cook at home
 
